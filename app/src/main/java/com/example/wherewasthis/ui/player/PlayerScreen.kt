@@ -1,5 +1,8 @@
 package com.example.wherewasthis.ui.player
 
+import android.content.pm.ActivityInfo
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,15 +37,36 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.ui.PlayerView
 import com.example.wherewasthis.data.Hit
 import com.example.wherewasthis.ui.common.EmptyState
 import com.example.wherewasthis.ui.common.PillTextField
 import com.example.wherewasthis.ui.common.TimestampPill
 import com.example.wherewasthis.ui.common.formatMs
 import com.example.wherewasthis.ui.common.highlight
+
+/** Landscape + hidden system bars while fullscreen; restores both when leaving (or leaving the screen). */
+@Composable
+private fun FullscreenEffect(fullscreen: Boolean) {
+    val activity = LocalActivity.current ?: return
+    val view = LocalView.current
+    DisposableEffect(fullscreen) {
+        val controller = WindowCompat.getInsetsController(activity.window, view)
+        if (fullscreen) {
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+}
 
 private data class TabSpec(val label: String, val icon: ImageVector)
 
@@ -63,11 +87,30 @@ fun PlayerScreen(vm: PlayerViewModel, onBack: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
+    FullscreenEffect(fullscreen)
+    BackHandler(enabled = fullscreen) { fullscreen = false }
+
+    if (fullscreen) {
+        VideoPlayer(
+            vm, state, fullscreen = true,
+            onToggleFullscreen = { fullscreen = false },
+            onBack = { fullscreen = false },
+            modifier = Modifier.fillMaxSize(),
+        )
+        return
+    }
+
     Scaffold { padding ->
         Column(
             Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize(),
         ) {
-            VideoArea(vm, onBack)
+            VideoPlayer(
+                vm, state, fullscreen = false,
+                onToggleFullscreen = { fullscreen = true },
+                onBack = onBack,
+                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            )
             Header(state, showClear = tab == 0 && state.ask.turns.isNotEmpty(), onClear = vm::clearConversation)
             SecondaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface) {
                 TABS.forEachIndexed { i, t ->
@@ -87,22 +130,6 @@ fun PlayerScreen(vm: PlayerViewModel, onBack: () -> Unit) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun VideoArea(vm: PlayerViewModel, onBack: () -> Unit) {
-    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
-        AndroidView(
-            factory = { ctx -> PlayerView(ctx).apply { player = vm.player } },
-            modifier = Modifier.fillMaxSize(),
-        )
-        // Floating back button over the video, with a scrim so it's visible on any frame.
-        IconButton(
-            onClick = onBack,
-            colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = 0.4f), contentColor = Color.White),
-            modifier = Modifier.padding(8.dp),
-        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
     }
 }
 

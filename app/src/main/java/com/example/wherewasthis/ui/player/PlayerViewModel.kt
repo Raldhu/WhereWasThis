@@ -51,7 +51,11 @@ data class PlayerState(
     val transcript: List<Segment> = emptyList(),
     val transcriptLoaded: Boolean = false,
     val positionMs: Long = 0,
+    val bufferedMs: Long = 0,
+    val playerDurationMs: Long = 0, // from the player itself (0 until known)
     val isPlaying: Boolean = false,
+    val hasVideo: Boolean = true,
+    val speed: Float = 1f,
     val ask: AskState = AskState(),
     val search: SearchState = SearchState(),
 )
@@ -91,16 +95,54 @@ class PlayerViewModel(
         viewModelScope.launch {
             while (isActive) {
                 if (player.playbackState != Player.STATE_IDLE) {
-                    _state.update { it.copy(positionMs = player.currentPosition, isPlaying = player.isPlaying) }
+                    _state.update {
+                        it.copy(
+                            positionMs = player.currentPosition,
+                            bufferedMs = player.bufferedPosition,
+                            playerDurationMs = player.duration.takeIf { d -> d > 0 } ?: 0,
+                            isPlaying = player.isPlaying,
+                            // Audio-only files have no video size: the UI shows a backdrop instead of black.
+                            hasVideo = player.videoSize.width > 0 || player.playbackState != Player.STATE_READY,
+                        )
+                    }
                 }
                 delay(250)
             }
         }
     }
 
+    /** Jump to a cited/searched moment and start playing there. */
     fun seekTo(ms: Long) {
         player.seekTo(ms)
         player.play()
+    }
+
+    // ---- Player controls ----
+
+    fun togglePlay() {
+        if (player.isPlaying) {
+            player.pause()
+        } else {
+            if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+            player.play()
+        }
+        _state.update { it.copy(isPlaying = !it.isPlaying) } // instant UI feedback
+    }
+
+    /** Scrubbing the seekbar: move without changing play/pause. */
+    fun scrubTo(ms: Long) {
+        player.seekTo(ms)
+        _state.update { it.copy(positionMs = ms) }
+    }
+
+    fun seekBy(deltaMs: Long) {
+        val dur = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
+        scrubTo((player.currentPosition + deltaMs).coerceIn(0, dur))
+    }
+
+    fun setSpeed(speed: Float) {
+        player.setPlaybackSpeed(speed)
+        _state.update { it.copy(speed = speed) }
     }
 
     // ---- Ask (RAG answer, streamed, kept as a conversation) ----
