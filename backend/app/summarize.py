@@ -20,6 +20,12 @@ SECTION_SYSTEM = (
     "topics, examples and claims. Write in plain prose, no preamble, no bullet points."
 )
 _locks: dict[int, threading.Lock] = defaultdict(threading.Lock)
+# Finished section summaries of a paused build, so resuming doesn't redo LLM work: {media_id: {idx: (s, e, text)}}
+_partial: dict[int, dict[int, tuple]] = defaultdict(dict)
+
+
+class OutlinePaused(Exception):
+    """Raised when a background outline build yields to a higher-priority job."""
 
 OVERVIEW_RX = re.compile(
     r"\b(summar|main (point|idea|topic|theme)s?|key (point|idea|takeaway|topic)s?|takeaways?|overview|"
@@ -56,8 +62,9 @@ def get_outline(media_id: int) -> list[dict]:
     ]
 
 
-def build_outline(media_id: int, on_progress=None) -> list[dict]:
-    """Idempotent: returns the cached outline if another thread already built it."""
+def build_outline(media_id: int, on_progress=None, should_pause=None) -> list[dict]:
+    """Idempotent: returns the cached outline if another thread already built it.
+    should_pause() is checked between sections; if true, raises OutlinePaused (progress is kept)."""
     with _locks[media_id]:
         if existing := get_outline(media_id):
             return existing
@@ -68,13 +75,18 @@ def build_outline(media_id: int, on_progress=None) -> list[dict]:
         if not chunks:
             return []
         sections = _plan_sections(chunks)
-        summaries = []
+        done = _partial[media_id]
         for i, sec in enumerate(sections):
+            if i in done:
+                continue
+            if should_pause and should_pause():
+                raise OutlinePaused()
             if on_progress:
                 on_progress(i, len(sections))
             text = " ".join(c[2] for c in sec)
-            summaries.append((sec[0][0], sec[-1][1], complete(SECTION_SYSTEM, text)))
+            done[i] = (sec[0][0], sec[-1][1], complete(SECTION_SYSTEM, text))
             log.info("media %s: outline section %d/%d", media_id, i + 1, len(sections))
+        summaries = [done[i] for i in range(len(sections))]
         with connect() as conn, conn.transaction():
             conn.execute("DELETE FROM sections WHERE media_id=%s", (media_id,))
             for i, (s, e, summ) in enumerate(summaries):
@@ -82,4 +94,5 @@ def build_outline(media_id: int, on_progress=None) -> list[dict]:
                     "INSERT INTO sections (media_id, idx, start_ms, end_ms, summary) VALUES (%s,%s,%s,%s,%s)",
                     (media_id, i, s, e, summ),
                 )
+        _partial.pop(media_id, None)
         return get_outline(media_id)
