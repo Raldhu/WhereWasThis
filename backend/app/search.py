@@ -21,9 +21,11 @@ def vector_search(conn, q: str, k: int, media_id: int | None):
 
 
 def keyword_search(conn, q: str, k: int, media_id: int | None):
+    # websearch_to_tsquery ANDs every term, so a natural-language question almost never matches a chunk.
+    # Rewrite top-level ANDs to OR (quoted phrases keep <->) and let ts_rank_cd favour chunks matching more terms.
     return _rows(conn.execute(
         f"SELECT {COLS}, ts_rank_cd(c.tsv, query) AS score"
-        " FROM chunks c JOIN media m ON m.id=c.media_id, websearch_to_tsquery('english', %(q)s) query"
+        " FROM chunks c JOIN media m ON m.id=c.media_id, to_tsquery('english', replace(websearch_to_tsquery('english', %(q)s)::text, ' & ', ' | ')) query"
         " WHERE c.tsv @@ query AND (%(mid)s::bigint IS NULL OR c.media_id=%(mid)s)"
         " ORDER BY score DESC LIMIT %(k)s",
         {"q": q, "mid": media_id, "k": k},
