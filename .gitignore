@@ -19,3 +19,4 @@ backend/.venv/
 backend/.env
 backend/data/
 __pycache__/
+docs/screenshots/*.mp4
