@@ -2,6 +2,8 @@
 
 **Search inside your recordings and jump to the exact second something was said.**
 
+[![Download APK](https://img.shields.io/github/v/release/Raldhu/WhereWasThis?label=Download%20APK&logo=android&color=3DDC84)](https://github.com/Raldhu/WhereWasThis/releases/latest)
+
 Upload a lecture, meeting, podcast or video from your phone. It's transcribed, indexed and made
 searchable by meaning, not just keywords. Tap a result and the player seeks to the sentence. Or just
 ask a question and get an answer with cited, clickable timestamps.

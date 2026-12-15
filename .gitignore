@@ -20,3 +20,12 @@ backend/.env
 backend/data/
 __pycache__/
 docs/screenshots/*.mp4
+
+# signing keys & build artifacts
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
+.kotlin/
+/app/release/
