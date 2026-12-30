@@ -1,0 +1,24 @@
+{
+  "name": "wherewasthis-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server that lets an AI assistant search WhereWasThis recordings",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/index.ts",
+    "typecheck": "tsc",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
+  }
+}

@@ -29,3 +29,6 @@ keystore.properties
 *.aab
 .kotlin/
 /app/release/
+
+# MCP server
+mcp/node_modules/
