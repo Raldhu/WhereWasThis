@@ -23,6 +23,7 @@ Everything runs locally on your own machine: no cloud APIs, no API keys, no cost
 - **Semantic search** across all recordings or within one, in 100+ languages (including Hindi)
 - **Sentence-level jumps**: results point to the exact sentence, not a 45-second chunk
 - **Ask questions (RAG)**: streamed answers from a local LLM, citing timestamps you can tap
+- **Exact words always count**: a word that was said is found, even when the relevance score is low
 - **Says "not found"** instead of making things up when the recordings don't cover the question
 - **Hybrid retrieval**: vector + keyword search, then a cross-encoder reranker
 - **Custom video/audio player**: gradient seekbar with match markers, playback speed, fullscreen

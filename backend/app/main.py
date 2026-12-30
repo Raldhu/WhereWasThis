@@ -130,10 +130,8 @@ def delete_media(media_id: int):
 def search(q: str, k: int = 5, media_id: int | None = None, mode: str = "hybrid", rerank: bool = True):
     if mode not in ("hybrid", "vector", "keyword"):
         raise HTTPException(400, "mode must be hybrid|vector|keyword")
-    results = do_search(q, min(k, 20), media_id, mode, rerank)
-    if rerank:  # reranker scores are calibrated: drop clearly irrelevant matches instead of showing junk
-        results = [r for r in results if r["score"] >= settings.search_min_score]
-    return results
+    # Drops clearly irrelevant matches instead of showing junk (only reranker scores are calibrated enough for that).
+    return do_search(q, min(k, 20), media_id, mode, rerank, min_score=settings.search_min_score)
 
 
 class AskBody(BaseModel):

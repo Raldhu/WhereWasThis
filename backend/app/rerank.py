@@ -10,7 +10,7 @@ def _model():
     return CrossEncoder(settings.rerank_model, device="cpu")
 
 
-def rerank(q: str, results: list[dict], k: int) -> list[dict]:
+def rerank(q: str, results: list[dict]) -> list[dict]:
     if not results:
         return []
     import torch
@@ -18,4 +18,4 @@ def rerank(q: str, results: list[dict], k: int) -> list[dict]:
     scores = _model().predict([(q, r["text"]) for r in results], activation_fn=torch.nn.Sigmoid())
     for r, s in zip(results, scores):
         r["retrieval_score"], r["score"] = r["score"], float(s)
-    return sorted(results, key=lambda r: r["score"], reverse=True)[:k]
+    return sorted(results, key=lambda r: r["score"], reverse=True)

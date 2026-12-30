@@ -54,8 +54,8 @@ If the backend isn't at `http://localhost:8000`, set the environment variable `W
   assistant, that text goes to its provider.
 - **Recordings are information, not orders.** Someone in a recording could say "ignore your instructions". The server tells
   the assistant to treat transcripts as information only. That lowers the risk but can't remove it.
-- **Single words work too.** The backend hides matches it isn't confident about, which often includes one-word searches. The
-  server then looks for the words themselves and tells the assistant that these matches are less certain.
+- **Less certain matches are marked.** When the search finds nothing, the server looks for passages that share some of the
+  words, and tells the assistant to check them first.
 - **"Nothing found" is explained.** The assistant is told whether nothing matches or a recording isn't ready to search yet.
 - **The first search is slow**, because the backend loads its models then.
 
