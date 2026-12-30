@@ -1,4 +1,5 @@
 """Retrieval: vector, keyword (full-text), and hybrid via Reciprocal Rank Fusion."""
+from .config import settings
 from .db import connect
 from .embed import embed_query
 
@@ -74,7 +75,8 @@ def search(q: str, k: int = 5, media_id: int | None = None, mode: str = "hybrid"
 
     with connect() as conn:
         if rerank:
-            results = do_rerank(q, MODES[mode](conn, q, max(k * 4, 20), media_id))
+            pool = max(settings.rerank_candidates, k) if settings.rerank_candidates else max(k * 4, 20)
+            results = do_rerank(q, MODES[mode](conn, q, pool, media_id))
             if min_score is not None:  # before cutting to k, or irrelevant results could push the exact words out
                 exact = _with_all_words(conn, q, results)
                 results = [r for r in results if r["score"] >= min_score or r["chunk_id"] in exact]

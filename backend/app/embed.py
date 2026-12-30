@@ -2,6 +2,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from . import onnx_models
 from .config import settings
 
 # Some embedding models were trained with instruction prefixes; using them noticeably improves retrieval.
@@ -23,8 +24,12 @@ def _model():
 
 def embed_passages(texts: list[str]) -> np.ndarray:
     p = _prefixes()[1]
+    if settings.onnx_dir:
+        return onnx_models.embed([p + t for t in texts])
     return _model().encode([p + t for t in texts], batch_size=32, normalize_embeddings=True, show_progress_bar=False)
 
 
 def embed_query(q: str) -> np.ndarray:
+    if settings.onnx_dir:
+        return onnx_models.embed([_prefixes()[0] + q])[0]
     return _model().encode(_prefixes()[0] + q, normalize_embeddings=True)
