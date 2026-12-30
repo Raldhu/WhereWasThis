@@ -26,6 +26,7 @@ Everything runs locally on your own machine: no cloud APIs, no API keys, no cost
 - **Says "not found"** instead of making things up when the recordings don't cover the question
 - **Hybrid retrieval**: vector + keyword search, then a cross-encoder reranker
 - **Custom video/audio player**: gradient seekbar with match markers, playback speed, fullscreen
+- **MCP server**: lets AI assistants such as Claude search your recordings and cite timestamps ([mcp/](mcp/README.md))
 - **Background ingestion** with live status (`queued → transcribing → indexing → ready`)
 
 ## How it works
@@ -72,6 +73,9 @@ settings** and set the backend URL:
 - USB: `http://localhost:8000` (`start.sh` sets up `adb reverse` for you)
 - Wi-Fi: `http://<your-computer-ip>:8000` (`start.sh` prints it)
 
+### 4. AI assistant (optional)
+The [MCP server](mcp/README.md) lets Claude, Cursor and other assistants search your recordings. It needs Node.js 24 or later.
+
 ## API
 
 | Method | Path | Purpose |
@@ -109,6 +113,7 @@ Reports hit@1/3/5, MRR, latency and no-answer rejection for each retrieval confi
 ```
 app/        Android client (Compose UI: library, global search, player)
 backend/    FastAPI service, ingestion worker, eval harness, start/stop scripts
+mcp/        MCP server for AI assistants (TypeScript)
 docs/       README screenshots and demo
 scripts/    capture.sh: grab screenshots/recordings from a USB-connected phone
 ```

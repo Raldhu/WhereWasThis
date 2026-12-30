@@ -15,6 +15,7 @@ A full-stack Android app and a backend that turn recordings into a searchable in
 - **Sentence-level seeking:** chunks are big enough to give retrieval context but too coarse to seek to, so a second pass scores each sentence inside a chunk and seeks to the best one.
 - **Grounded answers (RAG):** a local LLM (Qwen3 via Ollama) streams its answer over Server-Sent Events with tappable citations. It says "not found" instead of guessing when the relevance score is too low.
 - **Custom media player:** a Compose UI with a gradient seekbar that marks matches, plus playback speed and fullscreen. It streams with HTTP Range requests.
+- **MCP server (TypeScript):** lets AI assistants such as Claude search the recordings through tool calls and answer with timestamps and play links. Its tools are read-only, and matches the search isn't sure about are marked as such.
 - **Evaluation harness:** measures hit@1/3/5, MRR, latency and no-answer rejection for each retrieval configuration, so tuning decisions are based on data. On a hand-labeled set of 25 questions over ~28 minutes of real news footage, hybrid search put the correct moment first **80%** of the time (hit@1) and in the top 3 **90%** of the time. With the reranker on, it also correctly returned "not found" for **5/5** off-topic questions.
 - **Developer experience:** one-command `start.sh` / `stop.sh` that brings up the database and LLM and creates the USB tunnel to the phone.
 
