@@ -1,0 +1,17 @@
+# Puts the read-only demo online with Render (render.com): New > Blueprint, then this repository.
+# Steps, and what the demo can't do: backend/demo/README.md
+services:
+  - type: web
+    name: wherewasthis
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/demo/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    # Only what is in the image. Changes to the app or the docs don't restart the demo.
+    buildFilter:
+      paths:
+        - backend/app/**
+        - backend/demo/**
+        - render.yaml

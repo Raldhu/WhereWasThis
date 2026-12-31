@@ -9,7 +9,7 @@ from .chunking import chunk_words
 from .config import settings
 from .db import connect
 from .embed import embed_passages
-from .transcribe import transcribe
+from .transcribe import Word, transcribe
 
 log = logging.getLogger(__name__)
 
@@ -41,6 +41,34 @@ def _progress_reporter(conn, media_id: int):
     return report
 
 
+def index(conn, media_id: int, title: str, words: list[Word], duration: float) -> int:
+    """Makes a transcript searchable. Returns the number of chunks."""
+    chunks = chunk_words(words, settings.chunk_target_s, settings.chunk_overlap_s)
+    # Contextual header: helps the embedding know what the chunk belongs to.
+    vectors = embed_passages([f"{title}\n{c.text}" for c in chunks])
+
+    with conn.transaction():
+        conn.execute("DELETE FROM chunks WHERE media_id=%s", (media_id,))
+        with conn.cursor() as cur:
+            cur.executemany(
+                "INSERT INTO chunks (media_id, idx, start_ms, end_ms, text, words, embedding)"
+                " VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                [
+                    (
+                        media_id, k, int(c.start * 1000), int(c.end * 1000), c.text,
+                        Jsonb([[int(w.start * 1000), int(w.end * 1000), w.text] for w in c.words]),
+                        vec,
+                    )
+                    for k, (c, vec) in enumerate(zip(chunks, vectors))
+                ],
+            )
+        conn.execute(
+            "UPDATE media SET duration_ms=%s, status='ready', error=NULL, progress=NULL WHERE id=%s",
+            (int(duration * 1000), media_id),
+        )
+    return len(chunks)
+
+
 def ingest(media_id: int) -> None:
     with connect() as conn:
         title, path = conn.execute("SELECT title, path FROM media WHERE id=%s", (media_id,)).fetchone()
@@ -50,30 +78,8 @@ def ingest(media_id: int) -> None:
             words, duration = transcribe(Path(path), on_progress=_progress_reporter(conn, media_id))
 
             _status(conn, media_id, "indexing")
-            chunks = chunk_words(words, settings.chunk_target_s, settings.chunk_overlap_s)
-            # Contextual header: helps the embedding know what the chunk belongs to.
-            vectors = embed_passages([f"{title}\n{c.text}" for c in chunks])
-
-            with conn.transaction():
-                conn.execute("DELETE FROM chunks WHERE media_id=%s", (media_id,))
-                with conn.cursor() as cur:
-                    cur.executemany(
-                        "INSERT INTO chunks (media_id, idx, start_ms, end_ms, text, words, embedding)"
-                        " VALUES (%s,%s,%s,%s,%s,%s,%s)",
-                        [
-                            (
-                                media_id, k, int(c.start * 1000), int(c.end * 1000), c.text,
-                                Jsonb([[int(w.start * 1000), int(w.end * 1000), w.text] for w in c.words]),
-                                vec,
-                            )
-                            for k, (c, vec) in enumerate(zip(chunks, vectors))
-                        ],
-                    )
-                conn.execute(
-                    "UPDATE media SET duration_ms=%s, status='ready', error=NULL, progress=NULL WHERE id=%s",
-                    (int(duration * 1000), media_id),
-                )
-            log.info("media %s ready: %d chunks", media_id, len(chunks))
+            count = index(conn, media_id, title, words, duration)
+            log.info("media %s ready: %d chunks", media_id, count)
         except Exception as e:
             _status(conn, media_id, "failed", str(e)[:500])
             raise

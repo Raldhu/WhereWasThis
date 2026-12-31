@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhereWasThis</title>
+<meta name="description" content="Search inside recordings and play from the exact second something was said.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%234f46e5'/><path d='M7 10v4M10 7v10M13 9v6M16 5v14' stroke='white' stroke-width='1.8' stroke-linecap='round'/></svg>">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f7f8fc, #0b0d14);
+    --card: light-dark(#fff, #14171f);
+    --line: light-dark(#dfe3ee, #272c38);
+    --text: light-dark(#161a26, #e8eaf2);
+    --muted: light-dark(#565e73, #9aa2b5);
+    --primary: light-dark(#4f46e5, #a5b4fc);
+    --time-bg: light-dark(#fef3c7, #78350f);
+    --time: light-dark(#78350f, #fef3c7);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 9rem; }
+  h1 { font-size: clamp(1.6rem, 6vw, 2.3rem); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 .5rem; text-wrap: balance; }
+  h2 { font-size: 1rem; margin: 2rem 0 .75rem; }
+  p { margin: 0; }
+  a { color: var(--primary); }
+  .muted { color: var(--muted); }
+  form { display: flex; gap: .5rem; margin: 1.5rem 0 .75rem; }
+  input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: .75rem 1rem; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  form button { background: #4f46e5; color: #fff; font-weight: 600; border: 0; border-radius: .75rem; padding: 0 1.25rem; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  #examples { display: flex; flex-wrap: wrap; gap: .5rem; }
+  #examples button { background: none; border: 1px solid var(--line); border-radius: 2rem; padding: .35rem .85rem; font-size: .9rem; text-align: left; }
+  #examples button:hover { border-color: var(--primary); }
+  ol, ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+  .moment { width: 100%; display: block; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: 1rem; }
+  .moment:hover, .moment[aria-current=true] { border-color: var(--primary); }
+  .moment span { display: block; }
+  .moment .time { display: inline-block; background: var(--time-bg); color: var(--time); font-weight: 650; font-variant-numeric: tabular-nums; border-radius: 1rem; padding: .1rem .65rem; margin-right: .5rem; }
+  .moment .title { display: inline; color: var(--muted); font-size: .9rem; }
+  .moment .quote { margin-top: .5rem; }
+  mark { background: var(--time-bg); color: var(--time); border-radius: .2rem; }
+  #player { position: fixed; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); padding: .75rem 1.25rem calc(.75rem + env(safe-area-inset-bottom)); }
+  #player div { max-width: 44rem; margin: 0 auto; }
+  #playing { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: .35rem; }
+  audio { width: 100%; height: 40px; display: block; }
+  footer { margin-top: 2.5rem; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Find the second something was said</h1>
+  <p class="muted" id="intro">Search inside your recordings by meaning or by word, then play from that moment.</p>
+  <form role="search">
+    <input id="q" name="q" type="search" maxlength="500" required autocomplete="off" aria-label="What was said?" placeholder="What was said?">
+    <button>Search</button>
+  </form>
+  <div id="examples" hidden></div>
+  <section aria-live="polite">
+    <h2 id="heading">Recordings</h2>
+    <p id="status" class="muted">Loading…</p>
+    <ol id="list"></ol>
+  </section>
+  <footer class="muted"><a href="https://github.com/Raldhu/WhereWasThis">Android app and source code</a></footer>
+</main>
+<aside id="player" aria-label="Player" hidden><div><p id="playing"></p><audio id="audio" controls preload="none"></audio></div></aside>
+
+<script type="module">
+const $ = (id) => document.getElementById(id)
+const audio = $('audio')
+const EXAMPLES = ['Why go to the Moon?', 'What makes the flame rise?', 'How did Holmes know Watson had been out in the rain?', 'Irene Adler']
+let latest = 0 // only the newest search may fill the page
+
+const clock = (ms) => {
+  const s = Math.floor(ms / 1000), two = (n) => String(n).padStart(2, '0')
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`
+}
+const get = async (path) => {
+  const response = await fetch(path)
+  if (!response.ok) throw new Error(`The server answered with error ${response.status}.`)
+  return response.json()
+}
+const el = (tag, className, ...children) => {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  node.append(...children)
+  return node
+}
+const marked = (text, query) => {
+  const words = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])].filter((w) => !COMMON.has(w))
+  if (!words.length) return [text]
+  return text.split(new RegExp(`(?<![\\p{L}\\p{N}])((?:${words.join('|')})[\\p{L}\\p{N}]*)`, 'giu')).map((part, i) => (i % 2 ? el('mark', '', part) : part))
+}
+const COMMON = new Set('the and for was are were did does had has have how why what when where who which that this with you his her him she they them its not but from can could would about been'.split(' '))
+
+function play(button, mediaId, ms, title) {
+  document.querySelector('.moment[aria-current]')?.removeAttribute('aria-current')
+  button.setAttribute('aria-current', 'true')
+  $('player').hidden = false
+  $('playing').textContent = title
+  const src = new URL(`media/${mediaId}/file`, location).href
+  if (audio.src !== src) audio.src = src
+  audio.currentTime = ms / 1000
+  audio.play().catch(() => {}) // the browser may want the visitor to press play
+}
+audio.addEventListener('error', () => ($('playing').textContent = "This recording can't be played here."))
+
+function moment(mediaId, ms, title, time, quote) {
+  const button = el('button', 'moment', el('span', 'time', `▶ ${time}`), el('span', 'title', title))
+  button.type = 'button'
+  if (quote) button.append(el('span', 'quote', ...quote))
+  button.addEventListener('click', () => play(button, mediaId, ms, title))
+  return el('li', '', button)
+}
+
+async function show(query) {
+  const turn = ++latest
+  $('q').value = query
+  $('heading').textContent = query ? 'Moments' : 'Recordings'
+  $('list').replaceChildren()
+  $('status').textContent = query ? 'Searching… this can take a few seconds.' : 'Loading…'
+  try {
+    const found = await get(query ? `search?k=8&q=${encodeURIComponent(query)}` : 'media')
+    if (turn !== latest) return
+    $('list').replaceChildren(...found.map((r) => query
+      ? moment(r.media_id, r.match_ms, r.title, clock(r.match_ms), marked(r.snippet, query))
+      : moment(r.id, 0, r.title, r.duration_ms ? clock(r.duration_ms) : r.status)))
+    $('status').textContent = found.length ? '' : query ? 'Nothing in the recordings matches. Try other words.' : 'There are no recordings yet.'
+  } catch (error) {
+    if (turn === latest) $('status').textContent = `That didn't work: ${error.message} Please try again.`
+  }
+}
+function go(query) {
+  history.pushState(null, '', query ? `?q=${encodeURIComponent(query)}` : location.pathname)
+  show(query)
+}
+const fromAddress = () => show(new URLSearchParams(location.search).get('q')?.trim() ?? '')
+
+document.querySelector('form').addEventListener('submit', (event) => { event.preventDefault(); go($('q').value.trim()) })
+$('q').addEventListener('search', () => { if (!$('q').value && location.search) go('') }) // the × in the box
+addEventListener('popstate', fromAddress)
+fromAddress()
+
+get('health').then(({ demo }) => {
+  if (!demo) return
+  $('intro').textContent = 'This demo searches three public-domain recordings by meaning or by word, and plays from that moment.'
+  $('examples').append(...EXAMPLES.map((text) => { const b = el('button', '', text); b.type = 'button'; b.addEventListener('click', () => go(text)); return b }))
+  $('examples').hidden = false
+}).catch(() => {})
+</script>
+</body>
+</html>

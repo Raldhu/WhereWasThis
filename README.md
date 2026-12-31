@@ -23,6 +23,7 @@ Everything runs locally on your own machine: no cloud APIs, no API keys, no cost
 - **Semantic search** across all recordings or within one, in 100+ languages (including Hindi)
 - **Sentence-level jumps**: results point to the exact sentence, not a 45-second chunk
 - **Ask questions (RAG)**: streamed answers from a local LLM, citing timestamps you can tap
+- **Exact words always count**: a word that was said is found, even when the relevance score is low
 - **Says "not found"** instead of making things up when the recordings don't cover the question
 - **Hybrid retrieval**: vector + keyword search, then a cross-encoder reranker
 - **Custom video/audio player**: gradient seekbar with match markers, playback speed, fullscreen
@@ -73,8 +74,15 @@ settings** and set the backend URL:
 - USB: `http://localhost:8000` (`start.sh` sets up `adb reverse` for you)
 - Wi-Fi: `http://<your-computer-ip>:8000` (`start.sh` prints it)
 
-### 4. AI assistant (optional)
+### 4. Web page (optional)
+The backend also has a small search page at http://localhost:8000.
+
+### 5. AI assistant (optional)
 The [MCP server](mcp/README.md) lets Claude, Cursor and other assistants search your recordings. It needs Node.js 24 or later.
+
+## Online demo
+A read-only version with three public-domain recordings runs on a free server. How it works and how to put it online:
+[backend/demo](backend/demo/README.md).
 
 ## API
 
@@ -112,7 +120,7 @@ Reports hit@1/3/5, MRR, latency and no-answer rejection for each retrieval confi
 ## Project layout
 ```
 app/        Android client (Compose UI: library, global search, player)
-backend/    FastAPI service, ingestion worker, eval harness, start/stop scripts
+backend/    FastAPI service, ingestion worker, eval harness, online demo, start/stop scripts
 mcp/        MCP server for AI assistants (TypeScript)
 docs/       README screenshots and demo
 scripts/    capture.sh: grab screenshots/recordings from a USB-connected phone

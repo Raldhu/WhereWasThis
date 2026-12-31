@@ -1,0 +1,12 @@
+# The demo's server only: no PyTorch, no Whisper. Fixed versions, because Render rebuilds after every push.
+fastapi==0.162.5
+uvicorn==0.54.0
+psycopg==3.3.11
+psycopg-binary==3.3.11
+pgvector==0.5.1
+pydantic-settings==2.15.0
+python-multipart==0.0.32
+httpx==0.29.0
+onnxruntime==1.23.2
+tokenizers==0.23.3
+numpy==2.2.6

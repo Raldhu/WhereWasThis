@@ -15,7 +15,7 @@ PRE_ROLL_MS = 1000  # start a moment before the sentence so the jump doesn't cli
 TERM_BONUS = 0.25
 
 
-def _sentences(words: list) -> list[tuple[int, int, str]]:
+def sentences(words: list) -> list[tuple[int, int, str]]:
     out, cur = [], []
     for w in words:
         cur.append(w)
@@ -35,7 +35,7 @@ def locate(conn, q: str, results: list[dict]) -> list[dict]:
     ).fetchall()
     words_by_id = {cid: ws or [] for cid, ws in rows}
 
-    per_result = [_sentences(words_by_id.get(r["chunk_id"], [])) for r in results]
+    per_result = [sentences(words_by_id.get(r["chunk_id"], [])) for r in results]
     flat = [s[2] for sents in per_result for s in sents]
     if not flat:
         return results
