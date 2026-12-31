@@ -16,7 +16,8 @@ data class LibraryState(
     val media: List<Media> = emptyList(),
     val loading: Boolean = true,
     val refreshing: Boolean = false, // pull-to-refresh in progress
-    val error: String? = null,
+    val error: String? = null, // the server can't be reached
+    val actionError: String? = null, // an upload or delete failed
     val uploadProgress: Float? = null, // null = not uploading
 )
 
@@ -51,9 +52,9 @@ class LibraryViewModel(private val api: ApiClient, val prefs: ServerPrefs) : Vie
     fun upload(uri: Uri) {
         if (_state.value.uploadProgress != null) return
         viewModelScope.launch {
-            _state.update { it.copy(uploadProgress = 0f, error = null) }
+            _state.update { it.copy(uploadProgress = 0f, actionError = null) }
             runCatching { api.upload(uri) { p -> _state.update { s -> s.copy(uploadProgress = p) } } }
-                .onFailure { e -> _state.update { it.copy(error = "Upload failed: ${e.message}") } }
+                .onFailure { e -> showActionError("Upload failed: ${e.message}") }
             _state.update { it.copy(uploadProgress = null) }
             refresh()
         }
@@ -62,8 +63,17 @@ class LibraryViewModel(private val api: ApiClient, val prefs: ServerPrefs) : Vie
     fun delete(id: Long) {
         viewModelScope.launch {
             runCatching { api.delete(id) }
-                .onFailure { e -> _state.update { it.copy(error = "Delete failed: ${e.message}") } }
+                .onFailure { e -> showActionError("Delete failed: ${e.message}") }
             refresh()
+        }
+    }
+
+    /** Separate from [LibraryState.error], which every successful refresh clears. */
+    private fun showActionError(message: String) {
+        _state.update { it.copy(actionError = message) }
+        viewModelScope.launch {
+            delay(8_000)
+            _state.update { if (it.actionError == message) it.copy(actionError = null) else it }
         }
     }
 

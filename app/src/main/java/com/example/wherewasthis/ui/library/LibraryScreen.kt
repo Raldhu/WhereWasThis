@@ -64,7 +64,7 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Media) -> Unit, onSearch: () ->
 
                 state.uploadProgress?.let { p -> item { UploadCard(p) } }
 
-                state.error?.let { err ->
+                (state.actionError ?: state.error)?.let { err ->
                     item { ErrorBanner(err, onRetry = vm::pullRefresh, onSettings = { showSettings = true }) }
                 }
 
@@ -112,7 +112,7 @@ fun LibraryScreen(vm: LibraryViewModel, onOpen: (Media) -> Unit, onSearch: () ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(url, { url = it }, label = { Text("Backend URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Text(
-                        "Emulator: http://10.0.2.2:8000\nPhone via USB (adb reverse): http://localhost:8000\nPhone on same Wi-Fi: http://<PC-IP>:8000",
+                        "Emulator: http://10.0.2.2:8000\nPhone via USB (adb reverse): http://localhost:8000\nPhone on same Wi-Fi: http://<PC-IP>:8000\nOnline demo (read-only): https://wherewasthis.onrender.com",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
