@@ -22,7 +22,7 @@ indexed, with the same search code as the full backend. It has a web page, and t
 
 A push to `main` that changes the backend or the demo updates it.
 
-**On the free plan it sleeps** after 15 minutes without visitors, and the next one waits about a minute. Nothing is lost,
+**On the free plan it sleeps** after 15 minutes without visitors, and the next one waits while it starts: usually about a minute, sometimes a few. Nothing is lost,
 because the recordings and their index are part of the image.
 
 ## Connect to it

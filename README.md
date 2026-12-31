@@ -18,6 +18,8 @@ Everything runs locally on your own machine: no cloud APIs, no API keys, no cost
 |---|---|---|
 | <img src="docs/screenshots/library.png" width="240"> | <img src="docs/screenshots/search.png" width="240"> | <img src="docs/screenshots/player.png" width="240"> |
 
+**[▶ Try the search in your browser](https://wherewasthis.onrender.com)** (the first visit can take a few minutes)
+
 ## Features
 
 - **Semantic search** across all recordings or within one, in 100+ languages (including Hindi)
@@ -81,8 +83,9 @@ The backend also has a small search page at http://localhost:8000.
 The [MCP server](mcp/README.md) lets Claude, Cursor and other assistants search your recordings. It needs Node.js 24 or later.
 
 ## Online demo
-A read-only version with three public-domain recordings runs on a free server. How it works and how to put it online:
-[backend/demo](backend/demo/README.md).
+**[wherewasthis.onrender.com](https://wherewasthis.onrender.com)** searches three public-domain recordings. It's read-only and
+runs on a free server, which sleeps when nobody uses it: the first visit can take a few minutes. To use it in the Android
+app, enter that address in **Server settings**. How it works and how to put it online: [backend/demo](backend/demo/README.md).
 
 ## API
 
